@@ -2,6 +2,11 @@ const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
 const School = require('../models/School');
+const Class = require('../models/Class');
+const Attendance = require('../models/Attendance');
+const { FeeStructure, StudentFee } = require('../models/Fee');
+const { Exam, ExamResult } = require('../models/Exam');
+const { Notification } = require('../models/Notification');
 const { protect, restrictTo, hasPermission } = require('../utils/auth');
 
 // @desc    Get admin dashboard
@@ -31,12 +36,84 @@ const getDashboard = async (req, res) => {
       }
     ]);
     
-    // Get recent activities (recently created users)
+    // Get class statistics
+    const classStats = await Class.aggregate([
+      { $match: { school: require('mongoose').Types.ObjectId(schoolId) } },
+      {
+        $group: {
+          _id: null,
+          totalClasses: { $sum: 1 },
+          activeClasses: { $sum: { $cond: [{ $eq: ['$isActive', true] }, 1, 0] } },
+          totalStudents: { $sum: { $size: '$students' } },
+          averageClassSize: { $avg: { $size: '$students' } }
+        }
+      }
+    ]);
+
+    // Get attendance statistics for current month
+    const currentDate = new Date();
+    const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    
+    const attendanceStats = await Attendance.getAttendanceSummary(
+      schoolId,
+      startOfMonth,
+      endOfMonth
+    );
+
+    // Get fee statistics
+    const feeStats = await StudentFee.getFeeSummary(schoolId, currentDate.getFullYear().toString());
+
+    // Get exam statistics
+    const examStats = await Exam.aggregate([
+      { $match: { school: require('mongoose').Types.ObjectId(schoolId) } },
+      {
+        $group: {
+          _id: null,
+          totalExams: { $sum: 1 },
+          publishedExams: { $sum: { $cond: [{ $eq: ['$isPublished', true] }, 1, 0] } },
+          activeExams: { $sum: { $cond: [{ $eq: ['$isActive', true] }, 1, 0] } }
+        }
+      }
+    ]);
+
+    // Get notification statistics
+    const notificationStats = await Notification.aggregate([
+      { $match: { school: require('mongoose').Types.ObjectId(schoolId) } },
+      {
+        $group: {
+          _id: null,
+          totalNotifications: { $sum: 1 },
+          publishedNotifications: { $sum: { $cond: [{ $eq: ['$isPublished', true] }, 1, 0] } },
+          urgentNotifications: { $sum: { $cond: [{ $eq: ['$priority', 'urgent'] }, 1, 0] } }
+        }
+      }
+    ]);
+
+    // Get recent activities
     const recentUsers = await User.find({ school: schoolId })
       .sort({ createdAt: -1 })
       .limit(5)
       .select('name role status createdAt')
       .populate('school', 'name');
+
+    const recentClasses = await Class.find({ school: schoolId })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .populate('classTeacher', 'name')
+      .select('name section classTeacher createdAt');
+
+    const recentExams = await Exam.find({ school: schoolId })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .populate('class', 'name section')
+      .select('name examType class examDate createdAt');
+
+    const recentNotifications = await Notification.find({ school: schoolId })
+      .sort({ createdAt: -1 })
+      .limit(3)
+      .populate('publishedBy', 'name')
+      .select('title type priority publishedBy createdAt');
     
     // Get pending approvals count
     const pendingCount = await User.countDocuments({
@@ -72,8 +149,44 @@ const getDashboard = async (req, res) => {
           status: school.status,
           affiliationBoard: school.affiliationBoard
         },
-        stats: formattedStats,
-        recentUsers,
+        stats: {
+          users: formattedStats,
+          classes: classStats[0] || {
+            totalClasses: 0,
+            activeClasses: 0,
+            totalStudents: 0,
+            averageClassSize: 0
+          },
+          attendance: attendanceStats[0] || {
+            totalDays: 0,
+            totalPresent: 0,
+            totalAbsent: 0,
+            averageAttendance: 0
+          },
+          fees: feeStats[0] || {
+            totalStudents: 0,
+            totalAmount: 0,
+            totalPaid: 0,
+            totalPending: 0,
+            totalOverdue: 0
+          },
+          exams: examStats[0] || {
+            totalExams: 0,
+            publishedExams: 0,
+            activeExams: 0
+          },
+          notifications: notificationStats[0] || {
+            totalNotifications: 0,
+            publishedNotifications: 0,
+            urgentNotifications: 0
+          }
+        },
+        recentActivities: {
+          users: recentUsers,
+          classes: recentClasses,
+          exams: recentExams,
+          notifications: recentNotifications
+        },
         pendingCount
       }
     });

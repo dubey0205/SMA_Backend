@@ -17,6 +17,11 @@ const adminRoutes = require('./routes/admin');
 const staffRoutes = require('./routes/staff');
 const parentRoutes = require('./routes/parent');
 const studentRoutes = require('./routes/student');
+const classRoutes = require('./routes/class');
+const attendanceRoutes = require('./routes/attendance');
+const feeRoutes = require('./routes/fee');
+const examRoutes = require('./routes/exam');
+const notificationRoutes = require('./routes/notification');
 
 // Security middleware
 app.use(helmet());
@@ -64,6 +69,11 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/staff', staffRoutes);
 app.use('/api/parent', parentRoutes);
 app.use('/api/student', studentRoutes);
+app.use('/api/class', classRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/fee', feeRoutes);
+app.use('/api/exam', examRoutes);
+app.use('/api/notification', notificationRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {

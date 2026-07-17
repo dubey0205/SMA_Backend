@@ -1,0 +1,267 @@
+// =============================================================================
+// Vidya Hive — Prisma schema  (PLACEHOLDER — NOT CONNECTED)
+// =============================================================================
+//
+// Phase 0 artifact. This schema is intentionally NOT wired to a database and is
+// NOT used by the running (mock-first) backend. It exists so the future
+// PostgreSQL + Prisma migration has a starting point that already encodes:
+//
+//   * multi-tenancy      -> schoolId (+ campusId)
+//   * academic scoping   -> academicYearId
+//   * full audit trail   -> createdAt/updatedAt/createdBy/updatedBy
+//   * workflow provenance-> createdByWorkflow/updatedByWorkflow
+//   * soft lifecycle     -> status
+//   * configurable data  -> JSONB (Json) columns
+//
+// Relationships are deliberately left MINIMAL / as TODO (see DECISIONS.md D-002):
+// we reserve the fields and keep foreign keys as plain ids for now, to avoid
+// baking in assumptions before the domain is finalized.
+//
+// DO NOT run `prisma migrate` / `prisma generate` against this yet.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+  // output stays default; not generated during Phase 0.
+}
+
+datasource db {
+  provider = "postgresql"
+  // Placeholder — no real connection. Set via env at migration time (Phase 4+).
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// Enums (mirror src/domain/enums)
+// -----------------------------------------------------------------------------
+enum UserRole {
+  admin
+  principal
+  teacher
+  accountant
+  librarian
+  parent
+  student
+}
+
+enum EntityStatus {
+  active
+  inactive
+  pending
+  archived
+  suspended
+}
+
+// -----------------------------------------------------------------------------
+// Tenant roots
+// -----------------------------------------------------------------------------
+// NOTE: every model below repeats the enterprise base fields inline. Prisma has
+// no schema-level "abstract base", so this repetition is expected; the
+// application layer enforces it via BaseEntity (see src/domain/entities).
+
+model School {
+  id        String       @id @default(uuid())
+  name      String
+  status    EntityStatus @default(active)
+
+  // Configurable, admin-owned settings (branding, calendar, templates, forms).
+  settings  Json?        // JSONB
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  createdByWorkflow String?
+  updatedByWorkflow String?
+
+  // TODO relations: campuses, academicYears, users...
+}
+
+model Campus {
+  id       String       @id @default(uuid())
+  schoolId String                             // tenant key (TODO: relation to School)
+  name     String
+  status   EntityStatus @default(active)
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  createdByWorkflow String?
+  updatedByWorkflow String?
+
+  @@index([schoolId])
+}
+
+model AcademicYear {
+  id        String       @id @default(uuid())
+  schoolId  String                            // tenant key
+  campusId  String?
+  label     String                            // e.g. "2026-27"
+  startsOn  DateTime?
+  endsOn    DateTime?
+  status    EntityStatus @default(active)
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  createdByWorkflow String?
+  updatedByWorkflow String?
+
+  @@index([schoolId])
+}
+
+// -----------------------------------------------------------------------------
+// Core domain (placeholder models — fields reserved, relations TODO)
+// -----------------------------------------------------------------------------
+model User {
+  id             String       @id @default(uuid())
+  schoolId       String                          // tenant key
+  campusId       String?
+  academicYearId String?
+
+  email     String
+  firstName String
+  lastName  String
+  role      UserRole
+  phone     String?
+  isActive  Boolean      @default(true)
+  lastLogin DateTime?
+
+  // Dynamic, per-tenant custom fields (JSONB).
+  customFields Json?
+
+  status            EntityStatus @default(active)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  createdByWorkflow String?
+  updatedByWorkflow String?
+
+  @@index([schoolId])
+  @@index([schoolId, role])
+  // Email is unique WITHIN a tenant, not globally (multi-tenant).
+  @@unique([schoolId, email])
+}
+
+model Student {
+  id             String  @id @default(uuid())
+  schoolId       String
+  campusId       String?
+  academicYearId String?
+
+  userId    String?                             // TODO relation to User
+  studentId String
+  grade     String
+  section   String
+  parentId  String?
+  dateOfBirth DateTime?
+
+  customFields Json?
+
+  status            EntityStatus @default(active)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  createdByWorkflow String?
+  updatedByWorkflow String?
+
+  @@index([schoolId])
+  @@unique([schoolId, studentId])
+}
+
+model Attendance {
+  id             String  @id @default(uuid())
+  schoolId       String
+  campusId       String?
+  academicYearId String?
+
+  studentId        String
+  classId          String
+  date             DateTime
+  attendanceStatus String                       // present/absent/late/excused
+
+  status            EntityStatus @default(active)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  createdByWorkflow String?
+  updatedByWorkflow String?
+
+  @@index([schoolId])
+  @@index([schoolId, studentId, date])
+}
+
+model Fee {
+  id             String  @id @default(uuid())
+  schoolId       String
+  campusId       String?
+  academicYearId String?
+
+  studentId String
+  type      String
+  amount    Decimal @db.Decimal(12, 2)
+  dueDate   DateTime?
+  feeStatus String                              // pending/paid/overdue/partial
+
+  status            EntityStatus @default(active)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  createdByWorkflow String?
+  updatedByWorkflow String?
+
+  @@index([schoolId])
+  @@index([schoolId, studentId])
+}
+
+model NotificationRecord {
+  id             String  @id @default(uuid())
+  schoolId       String
+  campusId       String?
+  academicYearId String?
+
+  recipientId String
+  templateKey String
+  channel     String                            // push/sms/email/whatsapp
+  payload     Json?
+
+  status            EntityStatus @default(pending)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  createdByWorkflow String?
+  updatedByWorkflow String?
+
+  @@index([schoolId])
+  @@index([schoolId, recipientId])
+}
+
+// Append-only audit trail (mirrors src/audit/AuditService).
+model AuditLog {
+  id             String  @id @default(uuid())
+  schoolId       String
+  campusId       String?
+  academicYearId String?
+
+  actorId       String?
+  actorRole     String?
+  workflowRunId String?
+  requestId     String?
+  action        String
+  entity        String
+  entityId      String?
+  before        Json?
+  after         Json?
+
+  at DateTime @default(now())
+
+  @@index([schoolId])
+  @@index([schoolId, entity, entityId])
+}

@@ -5,43 +5,60 @@ const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 
-const { tenantContext } = require('./shared/middleware/tenantContext');
+const { API_PREFIX, API_VERSION } = require('./config/apiVersion');
+const { requestLogger } = require('./shared/middleware/requestLogger');
 const { notFoundHandler, errorHandler } = require('./shared/middleware/errorHandler');
 const { ok } = require('./shared/http/ApiResponse');
 const { buildContainer } = require('./container');
 
 /**
- * Builds the mock-first Express app (NO database required).
+ * Builds the Vidya Hive platform app (mock-first, NO database).
  *
- * This is the new clean-architecture entrypoint. It boots with an in-memory
- * store, mounts module routers from the DI container, and enforces the tenant
- * context + standard response envelope globally. The legacy Mongoose server
- * (see ../legacy) is untouched and still runnable in parallel.
+ * Global pipeline for every request:
+ *   requestLogger → authenticate (optional) → School Context resolver → routes
+ *
+ * After the resolver, `req.context` carries schoolId, campusId, academicYearId,
+ * authenticatedUser, role, and permissions — available everywhere. Routers are
+ * mounted under a version prefix (/api/v1).
  */
 function createApp() {
   const app = express();
   const container = buildContainer();
+  const { identity } = container;
 
+  // Security + parsing
   app.use(helmet());
   app.use(compression());
   app.use(express.json({ limit: '10mb' }));
   app.use(cors());
 
-  // Every request gets a tenant/identity context (schoolId/campusId/academicYearId).
-  app.use(tenantContext);
+  // Correlation + identity pipeline
+  app.use(requestLogger);
+  app.use(identity.middleware.authenticate);   // resolves req.authSession if a token is present
+  app.use(identity.middleware.schoolContext);  // resolves req.context (tenant + identity)
 
+  // Health check (public)
   app.get('/health', (_req, res) => {
     res.json(
       ok(
-        { status: 'OK', mode: 'mock-first', database: 'none (in-memory)' },
-        { message: 'Vidya Hive backend (mock-first) is running' },
+        {
+          status: 'OK',
+          mode: 'mock-first',
+          apiVersion: API_VERSION,
+          database: 'none (in-memory mock repositories)',
+          workflowEngine: 'skeleton',
+          decisionEngine: 'skeleton',
+        },
+        { message: 'Vidya Hive platform is running' },
       ),
     );
   });
 
-  // Module routers (composition root wires controller→service→repository).
-  app.use('/api/admission', container.routers.admission);
+  // Versioned platform routers (identity foundation only in this phase)
+  app.use(`${API_PREFIX}/auth`, identity.routers.auth);
+  app.use(`${API_PREFIX}/identity`, identity.routers.identity);
 
+  // 404 + global error envelope
   app.use(notFoundHandler);
   app.use(errorHandler);
 

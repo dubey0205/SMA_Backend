@@ -1,40 +1,26 @@
-# `modules/` — feature-first backend modules
+# `modules/` — business workflow modules (future)
 
-Each module owns one business capability end-to-end and follows the SAME clean
-layering. **`admission/` is the fully-wired reference implementation** — copy its
-shape.
+This is the reserved home for **business** capability modules (admission,
+attendance, finance, communication, student-support, and so on). **None are
+implemented in this phase** — they belong to future workflow phases and must not
+be built until the founder approves each one.
 
-```
-<module>/
-  <Module>Controller.js   // thin HTTP adapter: context in, envelope out. No logic.
-  <Module>Service.js      // business logic. Depends on interfaces only (DI).
-  <Module>Repository.js   // mock impl extending BaseMockRepository (tenant-scoped).
-  <module>.routes.js      // express Router factory (receives wired controller).
-  <module>.seed.js        // demo data for the in-memory store.
-  dto/                    // validated request/response shapes.
-```
-
-Strict dependency direction (never violated):
+When a module is added, it follows the exact clean layering the platform
+enforces (identical to the identity foundation under `src/identity/`):
 
 ```
-Controller → Service → IRepository ← MockRepository (now) / PrismaRepository (future)
-                    ↘ EventBus / NotificationService / AuditService
+Controller → Service → Repository Interface ← Mock Repository (now)
+                                            ← Prisma Repository (future)
 ```
 
-- A controller MUST NOT touch the store or business rules.
-- A service MUST NOT touch Express or a concrete DB.
-- Cross-module processes do NOT live here — they live in top-level `workflows/`.
+Rules (non-negotiable):
+- Business logic lives in the **Service**, never in the Controller.
+- The Controller only reads the request, calls the Service, and formats the
+  standard `{ success, message, data, meta }` envelope.
+- The Repository is reached only through its interface; the container chooses the
+  implementation.
+- Every request already carries a resolved School Context (schoolId, campusId,
+  academicYearId, user, role, permissions) — modules consume it, never re-derive it.
 
-## Modules
-| Module | Status | Purpose |
-|---|---|---|
-| `admission/` | **wired** | student admission + roster (reference impl) |
-| `attendance/` | placeholder | mark/submit attendance, at-risk flags |
-| `finance/` | placeholder | fees, invoices, payments, receipts |
-| `communication/` | placeholder | announcements, guardian messaging |
-| `student-support/` | placeholder | counselling, certificates, welfare |
-| `teacher/` | placeholder | class assignment, teacher workspace data |
-| `principal/` | placeholder | oversight dashboards, approvals |
-
-Each placeholder module will be filled in during Phase 3 (module-by-module
-rollout), one at a time, keeping the build green.
+Adding a module requires **zero architectural change** — that is the platform's
+core promise.

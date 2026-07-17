@@ -1,54 +1,14 @@
 'use strict';
 
 /**
- * Domain entity typedefs.
+ * Generic domain entity contract.
  *
- * These describe the *shape* of business entities independent of any storage
- * technology. Mock repositories and (future) Prisma models both conform to
- * them. Every entity extends {@link BaseEntity} and therefore carries the full
- * tenant + audit + workflow contract.
+ * This layer holds only the STORAGE-AGNOSTIC, reusable entity contract shared by
+ * the whole platform — `BaseEntity` and its factories. Domain-specific entity
+ * shapes live with their domain (e.g. identity entities in src/identity/
+ * entities.js); business entities arrive with their future modules.
  *
  * @typedef {import('./BaseEntity').BaseEntity} BaseEntity
- *
- * @typedef {BaseEntity & {
- *   email: string,
- *   firstName: string,
- *   lastName: string,
- *   role: string,          // domain/enums UserRole
- *   phone?: string,
- *   isActive: boolean,
- *   lastLogin?: string
- * }} UserEntity
- *
- * @typedef {UserEntity & {
- *   studentId: string,
- *   grade: string,
- *   section: string,
- *   parentId?: string,
- *   dateOfBirth?: string,
- *   admissionId?: string
- * }} StudentEntity
- *
- * @typedef {UserEntity & {
- *   teacherId: string,
- *   subjects: string[],
- *   classes: string[]
- * }} TeacherEntity
- *
- * @typedef {BaseEntity & {
- *   studentId: string,
- *   classId: string,
- *   date: string,
- *   attendanceStatus: string
- * }} AttendanceEntity
- *
- * @typedef {BaseEntity & {
- *   studentId: string,
- *   type: string,
- *   amount: number,
- *   dueDate: string,
- *   feeStatus: string
- * }} FeeEntity
  */
 
 const { newBaseEntity, touch } = require('./BaseEntity');

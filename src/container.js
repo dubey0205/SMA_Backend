@@ -1,68 +1,56 @@
 'use strict';
 
 /**
- * Composition Root (poor-man's DI container).
+ * Composition Root (dependency-injection container).
  *
- * The ONE place that decides which concrete implementations satisfy each
- * interface, and wires modules together. Nothing else in the codebase does
- * `new SomeRepository()` — everything receives its collaborators here. This is
- * what makes the mock → Prisma swap a single-file change and keeps the graph
- * acyclic.
+ * The single place that constructs concrete implementations and wires the whole
+ * platform together. Nothing else does `new XService()`. This keeps the
+ * dependency graph acyclic and makes the mock → Prisma swap a change localized
+ * to the identity composition + repository selection.
  *
- * Repository selection is driven by feature flags so a future Prisma rollout is
- * a config toggle, not a code edit.
+ * This build wires ONLY the platform + identity foundation. Business workflow
+ * modules are intentionally absent (they arrive in later phases).
  */
 const { store } = require('./database/InMemoryStore');
 const { eventBus } = require('./events/EventBus');
+const { logger } = require('./shared/logging/logger');
 const { isEnabled } = require('./configuration/feature-flags/featureFlags');
 
 const AuditService = require('./audit/AuditService');
 const NotificationService = require('./notifications/NotificationService');
+const WorkflowRegistry = require('./workflow-engine/WorkflowRegistry');
+const WorkflowEngine = require('./workflow-engine/WorkflowEngine');
+const DecisionEngine = require('./decision-engine/DecisionEngine');
 
-const AdmissionRepository = require('./modules/admission/AdmissionRepository');
-const AdmissionService = require('./modules/admission/AdmissionService');
-const { createAdmissionController, createAdmissionRouter } = require('./modules/admission/admission.routes');
-
-const { seedAdmission } = require('./modules/admission/admission.seed');
-const { DEMO_SCHOOL_ID } = require('./shared/constants');
-
-/**
- * Pick a repository implementation for a module.
- * Phase 0: always mock. Later: `usePrismaRepositories` flag returns the Prisma
- * impl from repositories/future-prisma/ — callers are unaffected.
- */
-function resolveRepository(MockRepo /*, PrismaRepo */) {
-  if (isEnabled('usePrismaRepositories')) {
-    throw new Error('Prisma repositories are not implemented yet (Phase 0 is mock-only).');
-  }
-  return new MockRepo(store);
-}
+const { buildIdentity } = require('./identity');
+const { seedIdentity } = require('./identity/identity.seed');
 
 function buildContainer() {
-  // Cross-cutting services
+  // Cross-cutting platform services
   const audit = new AuditService(store).attachToBus(eventBus);
   const notifications = new NotificationService(eventBus);
 
-  // Admission module
-  const admissionRepository = resolveRepository(AdmissionRepository);
-  const admissionService = new AdmissionService({ repository: admissionRepository, eventBus, notifications });
-  const admissionController = createAdmissionController({ service: admissionService });
-  const admissionRouter = createAdmissionRouter({ controller: admissionController });
-
-  return {
-    store,
+  // Orchestration + recommendation skeletons (gated by feature flags; not run)
+  const workflowEngine = new WorkflowEngine({
+    registry: new WorkflowRegistry(),
     eventBus,
-    audit,
-    notifications,
-    routers: {
-      admission: admissionRouter,
-    },
-  };
+    logger: logger.child({ module: 'workflow-engine' }),
+    enabled: () => isEnabled('workflowEngine'),
+  });
+  const decisionEngine = new DecisionEngine({
+    logger: logger.child({ module: 'decision-engine' }),
+    enabled: () => isEnabled('decisionEngine'),
+  });
+
+  // Identity foundation (repositories, services, auth/authz, middleware, routers)
+  const identity = buildIdentity({ store, logger });
+
+  return { store, eventBus, logger, audit, notifications, workflowEngine, decisionEngine, identity };
 }
 
-/** Populate the in-memory store with demo data (mock-first, no DB). */
+/** Populate the in-memory store with the identity foundation (mock-first, no DB). */
 function seedAll() {
-  seedAdmission(store, DEMO_SCHOOL_ID);
+  seedIdentity(store);
 }
 
 module.exports = { buildContainer, seedAll };

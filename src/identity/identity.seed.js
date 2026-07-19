@@ -2,7 +2,7 @@
 
 const { newBaseEntity } = require('../domain/entities/BaseEntity');
 const { systemContext } = require('../shared/context/RequestContext');
-const { UserRole } = require('../domain/enums');
+const { UserRole, GuardianRelationship } = require('../domain/enums');
 const { PERMISSIONS, ROLE_PERMISSIONS, ROLE_LABELS } = require('./permissions.catalogue');
 const { DEMO_SCHOOL_ID, DEMO_CAMPUS_ID, DEMO_ACADEMIC_YEAR_ID } = require('../shared/constants');
 
@@ -51,21 +51,21 @@ function seedIdentity(store) {
     [UserRole.TEACHER]: ['Sarah', 'Teacher', 'teacher@school.com'],
     [UserRole.ACCOUNTANT]: ['Alan', 'Accountant', 'accountant@school.com'],
     [UserRole.LIBRARIAN]: ['Linda', 'Librarian', 'librarian@school.com'],
-    [UserRole.PARENT]: ['Mike', 'Parent', 'parent@school.com'],
+    [UserRole.GUARDIAN]: ['Mike', 'Guardian', 'guardian@school.com'],
     [UserRole.STUDENT]: ['Emma', 'Student', 'student@school.com'],
   };
   store.seed('users', Object.entries(people).map(([role, [firstName, lastName, email]]) =>
     base(campusCtx, `user-${role}`, { email, firstName, lastName, role, isActive: true }),
   ));
 
-  // One Guardian (the responsible contact), linked to the parent user account
+  // One Guardian Profile (FD-001), linked to the guardian User account
   store.seed('guardians', [
     base(campusCtx, 'guardian-0001', {
-      userId: `user-${UserRole.PARENT}`,
+      userId: `user-${UserRole.GUARDIAN}`,
       firstName: 'Mike',
-      lastName: 'Parent',
-      relationship: 'father',
-      email: 'parent@school.com',
+      lastName: 'Guardian',
+      relationship: GuardianRelationship.FATHER,
+      email: 'guardian@school.com',
       phone: '9000000001',
       isPrimary: true,
     }),

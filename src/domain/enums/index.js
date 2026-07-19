@@ -14,8 +14,23 @@ const UserRole = Object.freeze({
   TEACHER: 'teacher',
   ACCOUNTANT: 'accountant',
   LIBRARIAN: 'librarian',
-  PARENT: 'parent',
+  // FD-001: Guardian is the primary identity. "Parent" is NOT a role — it
+  // survives only as a Relationship value on the Guardian↔Student link.
+  GUARDIAN: 'guardian',
   STUDENT: 'student',
+});
+
+/**
+ * FD-001 — how a Guardian relates to a particular Student. A property of the
+ * Guardian↔Student link, not of the person.
+ * @readonly @enum {string}
+ */
+const GuardianRelationship = Object.freeze({
+  MOTHER: 'mother',
+  FATHER: 'father',
+  GRANDPARENT: 'grandparent',
+  LEGAL_GUARDIAN: 'legal_guardian',
+  OTHER: 'other',
 });
 
 /** Lifecycle status carried by every entity (soft-state, never hard-delete). */
@@ -38,4 +53,4 @@ const ActorType = Object.freeze({
 
 const ROLE_VALUES = Object.freeze(Object.values(UserRole));
 
-module.exports = { UserRole, EntityStatus, ActorType, ROLE_VALUES };
+module.exports = { UserRole, GuardianRelationship, EntityStatus, ActorType, ROLE_VALUES };

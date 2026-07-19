@@ -18,25 +18,18 @@ const { isEnabled } = require('./configuration/feature-flags/featureFlags');
 
 const AuditService = require('./audit/AuditService');
 const NotificationService = require('./notifications/NotificationService');
-const WorkflowRegistry = require('./workflow-engine/WorkflowRegistry');
-const WorkflowEngine = require('./workflow-engine/WorkflowEngine');
 const DecisionEngine = require('./decision-engine/DecisionEngine');
 
 const { buildIdentity } = require('./identity');
 const { seedIdentity } = require('./identity/identity.seed');
+const { buildAdmission } = require('./modules/admission');
 
 function buildContainer() {
   // Cross-cutting platform services
   const audit = new AuditService(store).attachToBus(eventBus);
   const notifications = new NotificationService(eventBus);
 
-  // Orchestration + recommendation skeletons (gated by feature flags; not run)
-  const workflowEngine = new WorkflowEngine({
-    registry: new WorkflowRegistry(),
-    eventBus,
-    logger: logger.child({ module: 'workflow-engine' }),
-    enabled: () => isEnabled('workflowEngine'),
-  });
+  // Recommendation skeleton (gated; not run)
   const decisionEngine = new DecisionEngine({
     logger: logger.child({ module: 'decision-engine' }),
     enabled: () => isEnabled('decisionEngine'),
@@ -45,7 +38,36 @@ function buildContainer() {
   // Identity foundation (repositories, services, auth/authz, middleware, routers)
   const identity = buildIdentity({ store, logger });
 
-  return { store, eventBus, logger, audit, notifications, workflowEngine, decisionEngine, identity };
+  // Workflow 1 — Student Admission. Owns its workflow engine instance, which the
+  // platform exposes as the container's workflow engine.
+  const admission = buildAdmission({
+    store, logger, eventBus, audit, notifications,
+    identity: identity.services,
+    requireAuth: identity.middleware.requireAuth,
+    authorizationService: identity.authorizationService,
+  });
+
+  // Attention dashboard — aggregates what needs a human's attention across
+  // workflows. Modules contribute providers; adding a workflow later needs no
+  // change here beyond one `register` call.
+  const AttentionRegistry = require('./attention/AttentionRegistry');
+  const AttentionController = require('./attention/AttentionController');
+  const { createAttentionRouter } = require('./attention/attention.routes');
+
+  const attentionRegistry = new AttentionRegistry({ logger: logger.child({ module: 'attention' }) });
+  attentionRegistry.register(admission.attentionProvider);
+  const attentionRouter = createAttentionRouter({
+    controller: new AttentionController({ registry: attentionRegistry }),
+    requireAuth: identity.middleware.requireAuth,
+    authorizationService: identity.authorizationService,
+  });
+
+  return {
+    store, eventBus, logger, audit, notifications, decisionEngine,
+    identity, admission,
+    attention: { registry: attentionRegistry, router: attentionRouter },
+    workflowEngine: admission.engine,
+  };
 }
 
 /** Populate the in-memory store with the identity foundation (mock-first, no DB). */

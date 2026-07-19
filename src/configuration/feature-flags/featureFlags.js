@@ -9,7 +9,7 @@
  * context, so callers are future-proof when a real flag store lands.
  */
 const DEFAULT_FLAGS = Object.freeze({
-  workflowEngine: false, // orchestration not implemented yet
+  workflowEngine: true, // Workflow 1 (Student Admission) runs on the engine
   decisionEngine: false, // recommendations not implemented yet
   useMockRepositories: true, // Phase 0: everything is mock-backed
   usePrismaRepositories: false,

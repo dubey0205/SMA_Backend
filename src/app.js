@@ -46,7 +46,8 @@ function createApp() {
           mode: 'mock-first',
           apiVersion: API_VERSION,
           database: 'none (in-memory mock repositories)',
-          workflowEngine: 'skeleton',
+          workflowEngine: 'active',
+          workflows: container.workflowEngine.available(),
           decisionEngine: 'skeleton',
         },
         { message: 'Vidya Hive platform is running' },
@@ -54,9 +55,11 @@ function createApp() {
     );
   });
 
-  // Versioned platform routers (identity foundation only in this phase)
+  // Versioned routers: identity foundation + Workflow 1 (Student Admission)
   app.use(`${API_PREFIX}/auth`, identity.routers.auth);
   app.use(`${API_PREFIX}/identity`, identity.routers.identity);
+  app.use(`${API_PREFIX}/admission`, container.admission.router);
+  app.use(`${API_PREFIX}/attention`, container.attention.router);
 
   // 404 + global error envelope
   app.use(notFoundHandler);

@@ -24,16 +24,20 @@ const PERMISSIONS = [
   { key: 'view_staff', label: 'View Staff', group: 'Academic' },
   { key: 'view_analytics', label: 'View Analytics', group: 'Academic' },
   { key: 'view_notifications', label: 'View Notifications', group: 'General' },
+  // Admission workflow (Workflow 1)
+  { key: 'manage_admissions', label: 'Manage Admissions', group: 'Admission' },
+  { key: 'decide_admission', label: 'Decide Admission Outcome', group: 'Admission' },
+  { key: 'record_admission_payment', label: 'Record Admission Payment', group: 'Admission' },
 ];
 
 /** `['all']` is a wildcard granting every permission. */
 const ROLE_PERMISSIONS = {
   [UserRole.ADMIN]: ['all'],
-  [UserRole.PRINCIPAL]: ['view_analytics', 'view_students', 'view_staff', 'view_notifications'],
+  [UserRole.PRINCIPAL]: ['view_analytics', 'view_students', 'view_staff', 'view_notifications', 'manage_admissions', 'decide_admission'],
   [UserRole.TEACHER]: ['view_students', 'view_notifications'],
-  [UserRole.ACCOUNTANT]: ['view_students', 'view_notifications'],
+  [UserRole.ACCOUNTANT]: ['view_students', 'view_notifications', 'record_admission_payment'],
   [UserRole.LIBRARIAN]: ['view_students', 'view_notifications'],
-  [UserRole.PARENT]: ['view_notifications'],
+  [UserRole.GUARDIAN]: ['view_notifications'],
   [UserRole.STUDENT]: ['view_notifications'],
 };
 
@@ -43,7 +47,7 @@ const ROLE_LABELS = {
   [UserRole.TEACHER]: 'Teacher',
   [UserRole.ACCOUNTANT]: 'Accountant',
   [UserRole.LIBRARIAN]: 'Librarian',
-  [UserRole.PARENT]: 'Parent',
+  [UserRole.GUARDIAN]: 'Guardian',
   [UserRole.STUDENT]: 'Student',
 };
 

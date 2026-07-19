@@ -20,6 +20,16 @@ class UserService extends CrudReadService {
   async markLogin(ctx, userId, when) {
     return this.repository.update(ctx, userId, { lastLogin: when });
   }
+
+  /**
+   * Create a user account within the tenant. Email is unique per School, so a
+   * duplicate is rejected rather than silently overwritten.
+   */
+  async createUser(ctx, data) {
+    const existing = await this.repository.findByEmail(ctx, data.email);
+    this.ensure(!existing, 'A user with this email already exists in this school', 409, 'USER_EMAIL_EXISTS');
+    return this.repository.create(ctx, data);
+  }
 }
 
 module.exports = UserService;

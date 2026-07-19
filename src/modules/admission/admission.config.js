@@ -27,8 +27,24 @@ const { DEMO_SCHOOL_ID } = require('../../shared/constants');
 
 /** Demo-tenant admission configuration (seeded, replaceable per School). */
 const DEMO_ADMISSION_CONFIG = Object.freeze({
-  seatCapacity: { '1': 30, '5': 2, '8': 25 }, // grade '5' intentionally small for capacity demos
-  sections: { '1': ['A', 'B'], '5': ['A', 'B'], '8': ['A'] }, // class allocation is configuration
+  /**
+   * Seats per grade. Every grade the school actually admits into must appear
+   * here — an unlisted grade is refused at seat reservation.
+   * Grade '5' is intentionally tiny so seat scarcity can be demonstrated.
+   */
+  seatCapacity: {
+    '1': 30, '2': 30, '3': 30, '4': 30,
+    '5': 2,
+    '6': 30, '7': 30, '8': 25, '9': 25,
+    '10': 25, '11': 20, '12': 20,
+  },
+  /** Sections per grade. Class allocation fills the least-populated section. */
+  sections: {
+    '1': ['A', 'B'], '2': ['A', 'B'], '3': ['A', 'B'], '4': ['A', 'B'],
+    '5': ['A', 'B'],
+    '6': ['A', 'B'], '7': ['A', 'B'], '8': ['A'], '9': ['A', 'B'],
+    '10': ['A', 'B'], '11': ['A'], '12': ['A'],
+  },
   assessmentRequiredForGrades: ['5'],
   tokenAmount: 5000,
   admissionFeeAmount: 45000,

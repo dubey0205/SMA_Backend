@@ -61,6 +61,7 @@ function createApp() {
   app.use(`${API_PREFIX}/admission`, container.admission.router);
   app.use(`${API_PREFIX}/attendance`, container.attendance.router);
   app.use(`${API_PREFIX}/fees`, container.fees.router);
+  app.use(`${API_PREFIX}/development`, container.development.router);
   app.use(`${API_PREFIX}/attention`, container.attention.router);
 
   // 404 + global error envelope

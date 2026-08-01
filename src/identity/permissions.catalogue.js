@@ -35,13 +35,17 @@ const PERMISSIONS = [
   { key: 'manage_fees', label: 'Manage Fee Relationships', group: 'Fees' },
   { key: 'approve_concession', label: 'Approve Fee Concessions', group: 'Fees' },
   { key: 'view_fees', label: 'View Fee Relationships', group: 'Fees' },
+  // Student Development workflow (Workflow 4)
+  { key: 'manage_development', label: 'Manage Student Development', group: 'Development' },
+  { key: 'approve_intervention', label: 'Approve Interventions', group: 'Development' },
+  { key: 'view_development', label: 'View Student Development', group: 'Development' },
 ];
 
 /** `['all']` is a wildcard granting every permission. */
 const ROLE_PERMISSIONS = {
   [UserRole.ADMIN]: ['all'],
-  [UserRole.PRINCIPAL]: ['view_analytics', 'view_students', 'view_staff', 'view_notifications', 'manage_admissions', 'decide_admission', 'view_attendance', 'view_fees', 'approve_concession'],
-  [UserRole.TEACHER]: ['view_students', 'view_notifications', 'mark_attendance', 'view_attendance'],
+  [UserRole.PRINCIPAL]: ['view_analytics', 'view_students', 'view_staff', 'view_notifications', 'manage_admissions', 'decide_admission', 'view_attendance', 'view_fees', 'approve_concession', 'view_development', 'approve_intervention'],
+  [UserRole.TEACHER]: ['view_students', 'view_notifications', 'mark_attendance', 'view_attendance', 'manage_development', 'view_development'],
   [UserRole.ACCOUNTANT]: ['view_students', 'view_notifications', 'record_admission_payment', 'manage_fees', 'view_fees'],
   [UserRole.LIBRARIAN]: ['view_students', 'view_notifications'],
   [UserRole.GUARDIAN]: ['view_notifications'],

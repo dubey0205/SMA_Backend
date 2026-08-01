@@ -27,6 +27,8 @@ const { buildAttendance } = require('./modules/attendance');
 const { seedAttendance } = require('./modules/attendance/attendance.seed');
 const { buildFees } = require('./modules/fees');
 const { seedFees } = require('./modules/fees/fee.seed');
+const { buildDevelopment } = require('./modules/development');
+const { seedDevelopment } = require('./modules/development/development.seed');
 
 function buildContainer() {
   // Cross-cutting platform services
@@ -65,6 +67,13 @@ function buildContainer() {
     authorizationService: identity.authorizationService,
   });
 
+  // Workflow 4 — Student Development (growth & support; reuses the intervention spine).
+  const development = buildDevelopment({
+    store, logger, eventBus, audit, notifications,
+    requireAuth: identity.middleware.requireAuth,
+    authorizationService: identity.authorizationService,
+  });
+
   // Attention dashboard — aggregates what needs a human's attention across
   // workflows. Modules contribute providers; adding a workflow later needs no
   // change here beyond one `register` call.
@@ -76,6 +85,7 @@ function buildContainer() {
   attentionRegistry.register(admission.attentionProvider);
   attentionRegistry.register(attendance.attentionProvider);
   attentionRegistry.register(fees.attentionProvider);
+  attentionRegistry.register(development.attentionProvider);
   const attentionRouter = createAttentionRouter({
     controller: new AttentionController({ registry: attentionRegistry }),
     requireAuth: identity.middleware.requireAuth,
@@ -84,7 +94,7 @@ function buildContainer() {
 
   return {
     store, eventBus, logger, audit, notifications, decisionEngine,
-    identity, admission, attendance, fees,
+    identity, admission, attendance, fees, development,
     attention: { registry: attentionRegistry, router: attentionRouter },
     workflowEngine: admission.engine,
   };
@@ -95,6 +105,7 @@ function seedAll() {
   seedIdentity(store);
   seedAttendance(store);
   seedFees(store);
+  seedDevelopment(store);
 }
 
 module.exports = { buildContainer, seedAll };

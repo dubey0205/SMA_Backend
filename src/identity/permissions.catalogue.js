@@ -28,14 +28,21 @@ const PERMISSIONS = [
   { key: 'manage_admissions', label: 'Manage Admissions', group: 'Admission' },
   { key: 'decide_admission', label: 'Decide Admission Outcome', group: 'Admission' },
   { key: 'record_admission_payment', label: 'Record Admission Payment', group: 'Admission' },
+  // Daily Attendance workflow (Workflow 2)
+  { key: 'mark_attendance', label: 'Mark Attendance', group: 'Attendance' },
+  { key: 'view_attendance', label: 'View Attendance', group: 'Attendance' },
+  // Fee Relationship workflow (Workflow 3)
+  { key: 'manage_fees', label: 'Manage Fee Relationships', group: 'Fees' },
+  { key: 'approve_concession', label: 'Approve Fee Concessions', group: 'Fees' },
+  { key: 'view_fees', label: 'View Fee Relationships', group: 'Fees' },
 ];
 
 /** `['all']` is a wildcard granting every permission. */
 const ROLE_PERMISSIONS = {
   [UserRole.ADMIN]: ['all'],
-  [UserRole.PRINCIPAL]: ['view_analytics', 'view_students', 'view_staff', 'view_notifications', 'manage_admissions', 'decide_admission'],
-  [UserRole.TEACHER]: ['view_students', 'view_notifications'],
-  [UserRole.ACCOUNTANT]: ['view_students', 'view_notifications', 'record_admission_payment'],
+  [UserRole.PRINCIPAL]: ['view_analytics', 'view_students', 'view_staff', 'view_notifications', 'manage_admissions', 'decide_admission', 'view_attendance', 'view_fees', 'approve_concession'],
+  [UserRole.TEACHER]: ['view_students', 'view_notifications', 'mark_attendance', 'view_attendance'],
+  [UserRole.ACCOUNTANT]: ['view_students', 'view_notifications', 'record_admission_payment', 'manage_fees', 'view_fees'],
   [UserRole.LIBRARIAN]: ['view_students', 'view_notifications'],
   [UserRole.GUARDIAN]: ['view_notifications'],
   [UserRole.STUDENT]: ['view_notifications'],

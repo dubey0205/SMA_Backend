@@ -155,8 +155,10 @@ class AdmissionAttentionService extends BaseService {
     const completedToday = completionDates.filter(isSameDay).length;
     const completedThisMonth = completionDates.filter(isSameMonth).length;
 
-    // ── 8. Workflow failures ────────────────────────────────────────────────
-    const failureItems = failures.map((f) => ({
+    // ── 8. Workflow failures (admission runs only — the failure store is shared) ─
+    const failureItems = failures
+      .filter((f) => !f.definitionId || f.definitionId === 'student-admission')
+      .map((f) => ({
       admissionId: f.subjectId,
       command: f.command,
       fromState: f.fromState,

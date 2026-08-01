@@ -6,8 +6,6 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "start:legacy": "node legacy/server.js",
-    "dev:legacy": "nodemon legacy/server.js",
     "test": "jest"
   },
   "keywords": ["school", "management", "education", "backend"],

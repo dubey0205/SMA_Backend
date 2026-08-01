@@ -23,6 +23,10 @@ const DecisionEngine = require('./decision-engine/DecisionEngine');
 const { buildIdentity } = require('./identity');
 const { seedIdentity } = require('./identity/identity.seed');
 const { buildAdmission } = require('./modules/admission');
+const { buildAttendance } = require('./modules/attendance');
+const { seedAttendance } = require('./modules/attendance/attendance.seed');
+const { buildFees } = require('./modules/fees');
+const { seedFees } = require('./modules/fees/fee.seed');
 
 function buildContainer() {
   // Cross-cutting platform services
@@ -47,6 +51,20 @@ function buildContainer() {
     authorizationService: identity.authorizationService,
   });
 
+  // Workflow 2 — Daily Attendance. Owns its own workflow engine instance.
+  const attendance = buildAttendance({
+    store, logger, eventBus, audit, notifications,
+    requireAuth: identity.middleware.requireAuth,
+    authorizationService: identity.authorizationService,
+  });
+
+  // Workflow 3 — Fee Relationship (relationship-first, not collections).
+  const fees = buildFees({
+    store, logger, eventBus, audit, notifications,
+    requireAuth: identity.middleware.requireAuth,
+    authorizationService: identity.authorizationService,
+  });
+
   // Attention dashboard — aggregates what needs a human's attention across
   // workflows. Modules contribute providers; adding a workflow later needs no
   // change here beyond one `register` call.
@@ -56,6 +74,8 @@ function buildContainer() {
 
   const attentionRegistry = new AttentionRegistry({ logger: logger.child({ module: 'attention' }) });
   attentionRegistry.register(admission.attentionProvider);
+  attentionRegistry.register(attendance.attentionProvider);
+  attentionRegistry.register(fees.attentionProvider);
   const attentionRouter = createAttentionRouter({
     controller: new AttentionController({ registry: attentionRegistry }),
     requireAuth: identity.middleware.requireAuth,
@@ -64,15 +84,17 @@ function buildContainer() {
 
   return {
     store, eventBus, logger, audit, notifications, decisionEngine,
-    identity, admission,
+    identity, admission, attendance, fees,
     attention: { registry: attentionRegistry, router: attentionRouter },
     workflowEngine: admission.engine,
   };
 }
 
-/** Populate the in-memory store with the identity foundation (mock-first, no DB). */
+/** Populate the in-memory store with the identity foundation + reference data (mock-first, no DB). */
 function seedAll() {
   seedIdentity(store);
+  seedAttendance(store);
+  seedFees(store);
 }
 
 module.exports = { buildContainer, seedAll };

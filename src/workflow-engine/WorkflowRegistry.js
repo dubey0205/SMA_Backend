@@ -1,12 +1,13 @@
 'use strict';
 
 /**
- * WorkflowRegistry — holds the declarative workflow definitions the engine can
- * run. Definitions live under src/workflows/ and are registered here at startup.
+ * WorkflowRegistry — holds the declarative workflow definitions the engine
+ * executes at runtime. Definitions are registered here at startup (the live
+ * `student-admission` workflow is registered in modules/admission).
  *
- * SKELETON: registration works; execution does not exist yet (see WorkflowEngine).
- * This lets future workflows be added with zero architectural change — the whole
- * point of the platform.
+ * Registration is decoupled from execution (see WorkflowEngine), so new
+ * workflows are added with zero architectural change — the whole point of the
+ * platform.
  */
 class WorkflowRegistry {
   constructor() {

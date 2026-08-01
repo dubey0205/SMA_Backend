@@ -44,7 +44,7 @@ const PERMISSIONS = [
 /** `['all']` is a wildcard granting every permission. */
 const ROLE_PERMISSIONS = {
   [UserRole.ADMIN]: ['all'],
-  [UserRole.PRINCIPAL]: ['view_analytics', 'view_students', 'view_staff', 'view_notifications', 'manage_admissions', 'decide_admission', 'view_attendance', 'view_fees', 'approve_concession', 'view_development', 'approve_intervention'],
+  [UserRole.PRINCIPAL]: ['view_analytics', 'view_students', 'view_staff', 'view_notifications', 'manage_admissions', 'decide_admission', 'record_admission_payment', 'view_attendance', 'view_fees', 'approve_concession', 'view_development', 'approve_intervention'],
   [UserRole.TEACHER]: ['view_students', 'view_notifications', 'mark_attendance', 'view_attendance', 'manage_development', 'view_development'],
   [UserRole.ACCOUNTANT]: ['view_students', 'view_notifications', 'record_admission_payment', 'manage_fees', 'view_fees'],
   [UserRole.LIBRARIAN]: ['view_students', 'view_notifications'],
